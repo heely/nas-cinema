@@ -1,0 +1,23 @@
+# Only publish the documented example, never a live profile.
+.DS_Store
+*.env
+.env*
+*.dconf
+*.conf
+*.sgmodule
+*.mobileconfig
+*.pem
+*.key
+*.p12
+*.log
+*.bak
+*.zip
+*.har
+*.mkv
+*.mp4
+*.mov
+*.strm
+*.sqlite*
+private/
+data/
+node_modules/

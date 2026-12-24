@@ -1,0 +1,9 @@
+# 合并到现有配置，不能单独导入。已有 [Proxy] 时只复制下面的策略行。
+[Proxy]
+Home-Tailscale = tailscale, section-name=home-tailnet
+
+# 将本段放在主配置末尾。首次使用须从策略编辑器发起网页登录。
+[Tailscale home-tailnet]
+interactive-login = true
+hostname = surge-iphone
+auto-add-magic-dns-rule = true
