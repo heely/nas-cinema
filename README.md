@@ -2,9 +2,15 @@
 
 **一份片库，两个场景。** 在客厅用电视或 Mac 看，出门用手机或平板访问家里同一份视频。
 
-[打开项目页](https://heely.github.io/nas-cinema/) · [跟着搭建](GUIDE.md) · [算算带宽](https://heely.github.io/nas-cinema/#estimate) · [接入 Surge iOS](SURGE.md) · [反馈问题](https://github.com/heely/nas-cinema/issues)
+[打开项目页](https://heely.github.io/nas-cinema/) · [用 Agent 部署](AGENT.md) · [跟着搭建](GUIDE.md) · [算算带宽](https://heely.github.io/nas-cinema/#estimate) · [接入 Surge iOS](SURGE.md) · [反馈问题](https://github.com/heely/nas-cinema/issues)
 
 ![随行影院，客厅里的电视和手机播放同一幅湖边落日](cinema.webp)
+
+## 有 Agent？从这里开始
+
+打开[一键复制部署指令](https://heely.github.io/nas-cinema/#agent)，把指令粘贴给能连接家里 NAS 的 Agent。先告诉它「我的 NAS 是哪台、想试哪一集、用什么设备看」。例如，家里的电视已经能播，只想给 iPhone 添加远程播放，就让它保留现有片库，先检查 Tailscale 和共享权限。
+
+你负责确认变更、完成登录，并在外部网络试播和快进。没有配置 SSH 也可以按屏幕提示操作。[完整提示词、准备清单和回滚步骤](AGENT.md)里还附了一段只部署本网页的指令。
 
 ## 为什么先把影片存到家里
 
@@ -38,10 +44,16 @@
 - 不向公网开放 SMB、DSM 或 OpenList。确认只读账号无法改名或删除文件。按需限制私网设备的访问范围。
 - 遇到问题可提交 [Issue](https://github.com/heely/nas-cinema/issues)，附设备类型、软件版本、网络类型、直连或中继状态以及脱敏现象。不要上传完整配置、私人地址、授权链接、Cookie、令牌或账号截图。
 
+## 请我喝一杯咖啡
+
+如果你已经能在路上接着看家里的电影了，欢迎[请我喝一杯](https://heely.github.io/nas-cinema/#coffee)。瑞幸中杯 9.9 元、瑞幸大杯 13.9 元、霸王茶姬 19.9 元。教程免费，也欢迎直接把它分享给朋友。
+
 ## 本地使用与维护
 
 下载仓库后直接打开 `index.html` 即可使用。也可以在项目目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，访问 `http://127.0.0.1:8080/`。页面没有构建依赖，不加载外部字体、脚本或统计服务。用 Node.js 20 或更高版本运行 `node --test checks.test.cjs`，检查带宽计算、链接、页面控件和配置示例。
 
 部署到已有静态站点时只需将 `index.html`、`style.css`、`app.js`、`mark.svg`、`cinema.webp` 放在同一个独立目录。自建站点可自行更新分享预览图的绝对地址。网站和家庭播放网络相互独立。
+
+可选的 `pay/` 是静态收款提示页，默认关闭。它仅在本机识别微信或支付宝浏览器，不创建订单、不确认到账。仓库不含任何收款码。部署副本时请保留关闭状态，除非已准备好可公开且适用于当前场景的收款入口。
 
 本项目是个人使用经验整理，与各软件厂商没有隶属关系。封面为 AI 生成的客厅示意图。

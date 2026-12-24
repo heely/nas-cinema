@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060d16">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>请我喝一杯咖啡 · 随行影院</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="pay.css">
+<script defer src="pay.js"></script>
+</head>
+<body>
+<main class="counter">
+ <a class="logo" href="../#coffee"><img src="../mark.svg" alt="" width="32" height="32">随行影院</a>
+ <div class="ticket">
+  <div class="kicker">NAS CINEMA / THANK YOU</div>
+  <h1>请我喝一杯咖啡</h1>
+  <p id="order">感谢你支持这份免费的搭建指南。</p>
+  <section aria-label="收款方式" id="payment" hidden>
+   <div class="switch" role="group" aria-label="选择付款应用">
+    <button type="button" data-wallet="wechat" aria-pressed="false">微信支付</button>
+    <button type="button" data-wallet="alipay" aria-pressed="false">支付宝</button>
+   </div>
+   <div id="payment-code" hidden>
+    <img width="260" height="260" id="native-code" alt="">
+    <p id="instructions"></p>
+    <a id="cashier" hidden rel="noreferrer">前往支付宝</a>
+   </div>
+  </section>
+  <p id="status" role="status">收款入口暂未开放。</p>
+  <noscript>请打开 JavaScript 以识别扫码应用。</noscript>
+ </div>
+ <p class="fine">付款前请在应用内核对收款方和金额。若平台提示风险或不支持远程收款，请停止操作。本站不读取支付结果。</p>
+ <a class="back" href="../#coffee">← 返回随行影院</a>
+</main>
+</body></html>

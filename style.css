@@ -174,3 +174,30 @@ footer .logo{font-size:16px;color:var(--paper);gap:8px}
  .faq summary,summary{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* The instruction stays readable and selectable if clipboard access is unavailable. */
+#agent{border-bottom:1px solid var(--line);padding-bottom:clamp(44px,5vw,68px)}
+.prompt{margin:0 0 14px;background:linear-gradient(135deg,#101d2c,#0c1520)}
+.prompt>div{color:#b8c5d7;padding:10px 20px;gap:8px}
+.prompt>div>span{display:flex;align-items:center;gap:8px}
+.prompt button{min-height:32px;flex-shrink:0}
+.prompt pre{color:#d7e0ed;font-family:inherit;font-size:15px;line-height:1.9;padding:18px 21px 21px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.agent-hint,.tip-note{color:var(--dim);font-size:14px}
+.tip-picker{align-self:center}
+.drinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.drinks button{position:relative;display:grid;justify-items:center;gap:6px;padding:23px 6px 18px;border:1px solid #304054;border-radius:16px;background:#0a121d;color:#becbdd}
+.drinks svg{width:38px;height:42px;margin-bottom:7px}
+.drinks strong{font:600 25px/1.35 var(--mono);letter-spacing:-1px;color:#f8fafc}
+.drinks button[aria-pressed=true]{color:#ffaf82;background:linear-gradient(145deg,#2e211e,#1c1b20);border-color:#ff9a66}
+.drinks [aria-pressed=true] strong{color:inherit}
+.drinks button[aria-pressed=true]:after{content:"";position:absolute;right:14px;top:12px;width:5px;height:10px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+.drinks button:hover{border-color:var(--accent)}
+.tip-note{margin-top:16px}
+@media(min-width:781px) and (max-width:1100px){nav{gap:15px}.bar{gap:18px}.bar .logo span{display:none}.actions{gap:16px}.actions a{font-size:14px}.actions .cta{padding-inline:15px;gap:12px}}
+@media(max-width:780px){.prompt pre{font-size:14px;padding:15px 16px}.prompt>div{padding:8px 15px}.drinks{gap:9px}.drinks button{font-size:14px;padding:18px 2px 14px;border-radius:12px}.drinks strong{font-size:21px}.drinks svg{width:33px;height:36px}.drinks button[aria-pressed=true]:after{right:10px;top:9px;width:4px;height:8px}}
+@media(max-width:380px){.actions a{font-size:14px}.actions a,.actions .cta{gap:6px}.actions .cta{padding-inline:13px}.prompt>div{padding-inline:10px}.drinks button{font-size:13px}.drinks strong{font-size:19px}.tip-note{font-size:13px}}
+#tip-action:not([hidden]){display:flex;align-items:center;gap:24px;padding:20px;margin-top:16px;border:1px solid var(--line);border-radius:14px;background:#09131f}
+#tip-action img{border-radius:8px;flex:none}
+#tip-action p{font-size:14px;margin-top:4px}
+#tip-action a{margin-top:10px}
+@media(max-width:600px){#tip-action:not([hidden]){flex-direction:column-reverse;gap:16px;text-align:center}#tip-action a{margin:10px auto 0}}

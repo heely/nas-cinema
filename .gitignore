@@ -21,3 +21,9 @@
 private/
 data/
 node_modules/
+# Source payment screenshots and server-only wallet assets never belong in Git history.
+/pay/codes/
+/pay/originals/
+*收款码*
+*付款码*
+*赞赏码*

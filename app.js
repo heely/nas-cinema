@@ -87,25 +87,48 @@
   });
   calculate();
 
-  const copy = byId('copy-button');
-  const label = copy.querySelector('span');
-  const snippet = byId('snippet');
-  let reset;
-  copy.addEventListener('click', async () => {
-    clearTimeout(reset);
-    try {
-      await navigator.clipboard.writeText(snippet.textContent);
-      label.textContent = '已复制';
-    } catch {
-      label.textContent = '请手动复制';
-      const selection = window.getSelection();
-      if (selection) {
-        const range = document.createRange();
-        range.selectNodeContents(snippet);
-        selection.removeAllRanges();
-        selection.addRange(range);
+  for (const copy of document.querySelectorAll('[data-copy]')) {
+    const label = copy.querySelector('span');
+    const initial = label.textContent;
+    const source = byId(copy.dataset.copy);
+    let reset;
+    copy.addEventListener('click', async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        label.textContent = '已复制';
+      } catch {
+        label.textContent = '请手动复制';
+        const selection = window.getSelection();
+        if (selection) {
+          const range = document.createRange();
+          range.selectNodeContents(source);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
       }
-    }
-    reset = setTimeout(() => { label.textContent = '复制'; }, 3000);
-  });
+      reset = setTimeout(() => { label.textContent = initial; }, 3000);
+    });
+  }
+
+  const drinks = document.querySelectorAll('[data-tip]');
+  const checkout = byId('tips').dataset.checkout;
+  const active = checkout === 'pay/' || checkout === 'https://cinema.heely.org/pay/';
+  function selectDrink(choice) {
+    for (const drink of drinks) drink.setAttribute('aria-pressed', String(drink === choice));
+    const amount = choice.dataset.tip;
+    const selection = choice.querySelector('span').textContent + ' · ' + amount + ' 元';
+    byId('tip-note').textContent = selection + (active ? '。谢谢你的支持！' : '。暂未开放收款，感谢你的心意。');
+    if (!active) return;
+    const qr = byId('tip-code');
+    qr.hidden = false;
+    qr.onerror = () => { qr.hidden = true; };
+    qr.src = checkout + 'codes/entry-' + amount + '.png';
+    byId('tip-link').href = checkout + '#' + amount;
+    byId('tip-action').hidden = false;
+  }
+  for (const choice of drinks) {
+    choice.addEventListener('click', () => selectDrink(choice));
+    if (choice.getAttribute('aria-pressed') === 'true') selectDrink(choice);
+  }
 })();
