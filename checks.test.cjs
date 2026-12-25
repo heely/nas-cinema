@@ -85,3 +85,93 @@ test('public checkout is disabled until explicitly provisioned, no external paym
   for(const [,id] of read('pay/pay.js').matchAll(/\bget\('([^']+)'\)/g)) assert.ok(pay.includes('id="'+id+'"'),id);
   for(const name of ['pay/pay.js','pay/pay.css','mark.svg','style.css']) assert.ok(existsSync(join(__dirname,name)));
 });
+
+test('the diary separates one-time copying from both routes and explains the extra cost', () => {
+  const setup=html.split('<section id="setup"')[1].split('</section>')[0];
+  const inventory=html.split('id="gear"')[1].split('</section>')[0];
+  for(const value of ['Synology DS218+','TCL 98Q10K Pro','Mac mini M4','iPhone','iPad','OpenList','夸克网盘','SMB','Tailscale','VidHub']) {
+    assert.ok(setup.includes(value),value);
+    assert.ok(inventory.includes(value),value);
+  }
+  assert.match(inventory,/这次额外花费[\s\S]*?0 <small>元/);
+  assert.ok(html.indexOf('id="journal"') < html.indexOf('id="guide"'));
+  assert.ok(html.indexOf('id="gear"') < html.indexOf('id="agent"'));
+  for(const id of ['ingress','local-path','remote-path','mobile-lan','mobile-wan'])
+    assert.ok(setup.includes('<use class="pulse" href="#'+id+'"/>'));
+  assert.ok(read('style.css').includes('prefers-reduced-motion:reduce'));
+  assert.doesNotMatch(setup+inventory,/tskey-|(?:\d+\.){3}\d+|wxp:\/\/|qr\.alipay\.com/);
+});
+
+function diagramFixture(reduce=false,hash='') {
+  const element=()=>({
+    attrs:{},dataset:{},hidden:true,style:{},textContent:'',
+    hasAttribute(k){return k in this.attrs}, removeAttribute(k){delete this.attrs[k]},
+    setAttribute(k,v){this.attrs[k]=v}, getAttribute(k){return this.attrs[k]},
+    toggleAttribute(k,on){if(on) this.attrs[k]=''; else delete this.attrs[k]},
+    addEventListener(k,handler){this[k]=handler},querySelectorAll(){return []}
+  });
+  const nodes=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],element()]));
+  const buttons=[...html.matchAll(/data-scene="(\w+)" aria-pressed="(true|false)"/g)].map(m=>{
+    const el=element();el.dataset.scene=m[1];el.attrs['aria-pressed']=m[2];return el;
+  });
+  const jumps=[...html.matchAll(/href="#setup" data-highlight="(\w+)"/g)].map(m=>{
+    const link=element();link.dataset.highlight=m[1];return link;
+  });
+  nodes.motion.parentElement=element();
+  nodes['route-note'].textContent=html.match(/id="route-note"[^>]*>(.*?)<\/p>/)[1];
+  const pref=Object.assign(element(),{matches:reduce});
+  const window=Object.assign(element(),{location:{hash},matchMedia:()=>pref});
+  const document={getElementById:id=>nodes[id],querySelector:element,
+    querySelectorAll:selector=>selector==='[data-scene]' ? buttons : selector==='[data-highlight]' ? jumps : []};
+  let visible;
+  class IntersectionObserver {
+    constructor(callback){visible=isIntersecting=>callback([{isIntersecting}])}
+    observe(el){assert.equal(el,nodes.setup)}
+  }
+  require('node:vm').runInNewContext(read('app.js'),{window,document,IntersectionObserver});
+  return {nodes,buttons,window,pref,visible,jumps};
+}
+
+test('choose each path, open the correct chapter and return to the complete flow',()=>{
+  const {nodes,buttons,window}=diagramFixture(false,'#how-away');
+  assert.equal(nodes['how-away'].open,true);
+  assert.deepEqual(buttons.map(b=>b.dataset.scene),['all','save','home','away']);
+  for(const [index,hash,match] of [[1,'#how-save',/复制/],[2,'#how-home',/Mac 可以关机/],[3,'#how-away',/Tailscale/],[0,'#gear',/存片/]]){
+    const button=buttons[index];button.click();
+    assert.equal(nodes.setup.dataset.view,button.dataset.scene);
+    assert.deepEqual(buttons.filter(b=>b.attrs['aria-pressed']==='true'),[button]);
+    assert.match(nodes['route-note'].textContent,match);
+    assert.equal(nodes['map-more'].attrs.href,hash);
+    const chapter=nodes[hash.slice(1)];
+    chapter.open=false;
+    nodes['map-more'].click({currentTarget:{hash}});
+    assert.equal(chapter.open,index!==0);
+  }
+  window.location.hash='#how-surge';window.hashchange();
+  assert.equal(nodes['how-surge'].open,true);
+});
+
+test('motion respects system settings, manual choices and offscreen suspension',()=>{
+  const {nodes:{motion,setup},pref,visible}=diagramFixture(true);
+  assert.equal(motion.hidden,false);assert.equal(motion.parentElement.hidden,false);
+  assert.ok(setup.hasAttribute('data-paused'));assert.equal(motion.title,'播放动图');
+  motion.click();assert.ok(!setup.hasAttribute('data-paused'));
+  assert.equal(motion.attrs['aria-label'],'暂停动图');
+  visible(false);assert.ok(setup.hasAttribute('data-offscreen'));
+  visible(true);assert.ok(!setup.hasAttribute('data-offscreen'));
+  motion.click();assert.ok(setup.hasAttribute('data-paused'));
+  pref.change({matches:false});assert.ok(!setup.hasAttribute('data-paused'));
+  pref.change({matches:true});assert.ok(setup.hasAttribute('data-paused'));
+});
+
+test('the diary links highlight the right part of the diagram',()=>{
+  const {nodes,jumps,buttons}=diagramFixture();
+  assert.deepEqual(jumps.map(j=>j.dataset.highlight),['save','home','away']);
+  for(const jump of jumps){
+    jump.click();
+    const scene=jump.dataset.highlight;
+    assert.equal(nodes.setup.dataset.view,scene);
+    assert.equal(nodes['map-more'].attrs.href,'#how-'+scene);
+    assert.equal(buttons.find(b=>b.attrs['aria-pressed']==='true').dataset.scene,scene);
+  }
+});

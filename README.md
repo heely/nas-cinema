@@ -1,22 +1,18 @@
 # 随行影院 · NAS Cinema
 
-**一份片库，两个场景。** 在客厅用电视或 Mac 看，出门用手机或平板访问家里同一份视频。
+**一台旧群晖，一间随行影院。** 我在家已经能看片，出门却连不上。后来我关掉 iPhone 的 Wi-Fi，连上 Tailscale，再打开 VidHub，家里那台 DS218+ 的片库就在眼前。
 
-[打开项目页](https://heely.github.io/nas-cinema/) · [用 Agent 部署](AGENT.md) · [跟着搭建](GUIDE.md) · [算算带宽](https://heely.github.io/nas-cinema/#estimate) · [接入 Surge iOS](SURGE.md) · [反馈问题](https://github.com/heely/nas-cinema/issues)
+这次改造新增的软硬件支出是 **0 元**。我用的是现有设备和软件，之前的购买费用、宽带及手机流量另算。
+
+[连接动图](https://heely.github.io/nas-cinema/#setup) · [改造手记](https://heely.github.io/nas-cinema/#journal) · [设备清单](https://heely.github.io/nas-cinema/#gear) · [用 Agent 部署](AGENT.md) · [跟着搭建](GUIDE.md) · [算算带宽](https://heely.github.io/nas-cinema/#estimate) · [接入 Surge iOS](SURGE.md) · [反馈问题](https://github.com/heely/nas-cinema/issues)
 
 ![随行影院，客厅里的电视和手机播放同一幅湖边落日](cinema.webp)
-
-## 有 Agent？从这里开始
-
-打开[一键复制部署指令](https://heely.github.io/nas-cinema/#agent)，把指令粘贴给能连接家里 NAS 的 Agent。先告诉它「我的 NAS 是哪台、想试哪一集、用什么设备看」。例如，家里的电视已经能播，只想给 iPhone 添加远程播放，就让它保留现有片库，先检查 Tailscale 和共享权限。
-
-你负责确认变更、完成登录，并在外部网络试播和快进。没有配置 SSH 也可以按屏幕提示操作。[完整提示词、准备清单和回滚步骤](AGENT.md)里还附了一段只部署本网页的指令。
 
 ## 为什么先把影片存到家里
 
 我平时用 OpenList 从夸克网盘里挑出想看的几集，复制到群晖。复制慢一点可以等，看片时再卡就很扫兴。等硬盘里有了完整文件，VidHub 可以直接读共享文件夹。家里不再依赖网盘的实时下载速度，出门后则由 NAS 把视频传给手机。
 
-这套方法用到群晖 DS218+、TCL 电视、Mac mini 和 iPhone。型号供参考，电视需支持安装或运行 VidHub。其他支持 SMB 和 Tailscale 的 NAS 也可以参照播放器设置，安装步骤按各厂商说明调整。
+我的设备有群晖 DS218+、TCL 98Q10K Pro、Mac mini M4、iPhone 和 iPad。型号供参考，电视需支持安装或运行 VidHub。其他支持 SMB 和 Tailscale 的 NAS 也可以参照播放器设置，安装步骤按各厂商说明调整。
 
 | 什么时候 | 怎么走 | 先确认什么 |
 | --- | --- | --- |
@@ -24,6 +20,12 @@
 | 在家 | NAS → 局域网 SMB → 电视或 Mac 上的 VidHub | 用只读播放账号，试播并快进 |
 | 在外 | NAS → Tailscale 私网 → 手机或平板上的 VidHub | 填 NAS 的 Tailscale 地址，家里要有足够的上传带宽 |
 | 离线 | 出门前从 VidHub 下载到设备 | 断网后从下载列表试播，确认手机剩余空间 |
+
+## 有 Agent？从这里开始
+
+打开[一键复制部署指令](https://heely.github.io/nas-cinema/#agent)，把指令粘贴给能连接家里 NAS 的 Agent。先告诉它「我的 NAS 是哪台、想试哪一集、用什么设备看」。例如，家里的电视已经能播，只想给 iPhone 添加远程播放，就让它保留现有片库，先检查 Tailscale 和共享权限。
+
+你负责确认变更、完成登录，并在外部网络试播和快进。没有配置 SSH 也可以按屏幕提示操作。[完整提示词、准备清单和回滚步骤](AGENT.md)里还附了一段只部署本网页的指令。
 
 ## 先跑通一集
 

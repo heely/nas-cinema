@@ -1,6 +1,6 @@
 # 把夸克里的影片存到群晖，用 VidHub 在家和外出时播放
 
-这套方法用群晖 DS218+（DSM 7.2.2）保存视频。OpenList 负责把夸克里的文件复制到硬盘，VidHub 通过 SMB 读取本地片库。在家用 TCL 电视和 Mac mini 播放，外出用 iPhone 或 iPad 连接 Tailscale，继续读同一份文件。**复制完成后，播放就不再依赖夸克或 OpenList。**
+这套方法用群晖 DS218+（DSM 7.2.2）保存视频。OpenList 负责把夸克里的文件复制到硬盘，VidHub 通过 SMB 读取本地片库。在家用 TCL 98Q10K Pro 和 Mac mini M4 播放，外出用 iPhone 或 iPad 连接 Tailscale，继续读同一份文件。**复制完成后，播放就不再依赖夸克或 OpenList。**
 
 以下假设 OpenList 已在 NAS 上运行。先用一集有权保存的影片走完流程，再复制整季。已有本地片库的读者可从第 3 步开始。目录均为示例，尖括号里的内容请换成自己的值，填写时去掉尖括号。
 

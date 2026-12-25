@@ -17,26 +17,73 @@
   if (typeof document === 'undefined') return;
 
   const byId = id => document.getElementById(id);
-  const scenes = document.querySelectorAll('[data-scene]');
-  const awayNote = byId('route-note').textContent;
+  const scenes = Array.from(document.querySelectorAll('[data-scene]'));
+  const diagram = byId('setup');
+  const motion = byId('motion');
+  const reduced = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const views = {
+    all: [byId('route-note').textContent, '看设备清单', '#gear'],
+    save: ['我在 OpenList 里把夸克上的一集剧复制到群晖，再用 File Station 核对文件大小。已有本地影片就跳过这步。', '看存片步骤', '#how-save'],
+    home: ['在家，TCL 98Q10K Pro 和 Mac mini M4 各自用 VidHub 读取群晖的 SMB 共享。看电视时，Mac 可以关机。', '看家中设置', '#how-home'],
+    away: ['出门后，我让手机和群晖连入同一个 Tailscale 私网。VidHub 用新地址打开原来的共享目录，影片从家里传到手机。', '看外出设置', '#how-away']
+  };
 
-  function setScene(scene) {
-    const home = scene === 'home';
+  function selectPath(scene) {
+    const [note, label, link] = views[scene];
+    diagram.dataset.view = scene;
     for (const button of scenes) {
       button.setAttribute('aria-pressed', String(button.dataset.scene === scene));
     }
-    byId('via').setAttribute('href', home ? '#wifi' : '#ts');
-    byId('via-name').textContent = home ? '家庭局域网' : 'Tailscale';
-    byId('via-note').textContent = home ? 'Wi-Fi / 网线' : '加密私网';
-    byId('player').setAttribute('href', home ? '#screen' : '#phone');
-    byId('player-name').textContent = home ? '电视 / Mac' : 'iPhone / iPad';
-    byId('route-note').textContent = home
-      ? '在家时，VidHub 用 NAS 的局域网地址读取文件。影片在家中网络内传输，不占用宽带上行。'
-      : awayNote;
+    byId('route-note').textContent = note;
+    byId('map-more').setAttribute('href', link);
+    byId('map-label').textContent = label;
   }
   for (const button of scenes) {
-    button.addEventListener('click', () => setScene(button.dataset.scene));
+    button.addEventListener('click', () => selectPath(button.dataset.scene));
   }
+
+  for (const jump of document.querySelectorAll('[data-highlight]')) {
+    jump.addEventListener('click', () => selectPath(jump.dataset.highlight));
+  }
+
+  function pauseMotion(paused) {
+    const label = paused ? '播放动图' : '暂停动图';
+    diagram.toggleAttribute('data-paused', paused);
+    motion.setAttribute('aria-label', label);
+    motion.title = label;
+  }
+  if (motion && scenes.length) {
+    motion.hidden = false;
+    motion.parentElement.hidden = false;
+    pauseMotion(!!reduced?.matches);
+    motion.addEventListener('click', () => {
+      diagram.setAttribute('data-user-motion', '');
+      pauseMotion(!diagram.hasAttribute('data-paused'));
+    });
+    reduced?.addEventListener?.('change', e => {
+      diagram.removeAttribute('data-user-motion');
+      pauseMotion(e.matches);
+    });
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver(([entry]) => {
+        diagram.toggleAttribute('data-offscreen', !entry.isIntersecting);
+      }).observe(diagram);
+    }
+  }
+
+  // A scene links to its exact chapter, including on direct page loads.
+  function showChapter(hash) {
+    if (!['#how-save', '#how-home', '#how-away', '#how-surge'].includes(hash)) return;
+    const chapter = byId(hash.slice(1));
+    chapter.open = true;
+  }
+  if (typeof window !== 'undefined') {
+    byId('map-more').addEventListener('click', e => showChapter(e.currentTarget.hash));
+    window.addEventListener('hashchange', () => showChapter(window.location.hash));
+    showChapter(window.location.hash);
+  }
+
 
   const form = byId('estimate-form');
   const presets = form.querySelectorAll('[data-gb]');
