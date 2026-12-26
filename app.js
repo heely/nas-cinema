@@ -13,10 +13,18 @@
     return { average, suggested, state };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { estimate };
+  function chooseLanguage(requested, saved, browser) {
+    for (const value of [requested, saved]) {
+      if (value === 'en' || value === 'zh') return value;
+    }
+    return browser && !/^zh\b/i.test(browser) ? 'en' : 'zh';
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { estimate, chooseLanguage };
   if (typeof document === 'undefined') return;
 
   const byId = id => document.getElementById(id);
+  let english = false;
   const scenes = Array.from(document.querySelectorAll('[data-scene]'));
   const diagram = byId('setup');
   const motion = byId('motion');
@@ -29,8 +37,16 @@
     away: ['出门后，我让手机和群晖连入同一个 Tailscale 私网。VidHub 用新地址打开原来的共享目录，影片从家里传到手机。', '看外出设置', '#how-away']
   };
 
+  const englishViews = {
+    all: ['I only use Quark Drive and OpenList to copy files. Wherever I watch, VidHub plays the same copy from my NAS.', 'See my gear'],
+    save: ['I use OpenList to copy an episode from Quark Drive to the NAS, then check its size in File Station. Skip this step if you already have a local copy.', 'How to copy files'],
+    home: ['My TCL 98Q10K Pro and Mac mini M4 each use VidHub to read the SMB share on my Synology. I can turn off the Mac while watching TV.', 'Home setup'],
+    away: ['My phone and NAS join the same Tailscale network. VidHub opens the same shared folder using the NAS’s Tailscale address and streams the video from home.', 'Remote setup']
+  };
+
   function selectPath(scene) {
-    const [note, label, link] = views[scene];
+    const [note, label] = english ? englishViews[scene] : views[scene];
+    const link = views[scene][2];
     diagram.dataset.view = scene;
     for (const button of scenes) {
       button.setAttribute('aria-pressed', String(button.dataset.scene === scene));
@@ -48,7 +64,7 @@
   }
 
   function pauseMotion(paused) {
-    const label = paused ? '播放动图' : '暂停动图';
+    const label = english ? (paused ? 'Play animation' : 'Pause animation') : (paused ? '播放动图' : '暂停动图');
     diagram.toggleAttribute('data-paused', paused);
     motion.setAttribute('aria-label', label);
     motion.title = label;
@@ -95,6 +111,13 @@
     invalid: ['请检查输入', '文件大小至少 0.001 GB，片长至少 0.1 分钟，上传速度至少 0.01 Mbps。']
   };
 
+  const englishMessages = {
+    ok: ['Enough headroom', 'Try playing the original file. If it still buffers, check the download speed on your phone and the connection path in Tailscale.'],
+    tight: ['Limited headroom', 'Your upload speed covers the average bitrate, but peaks may cause buffering. Play a few minutes and try skipping ahead.'],
+    low: ['Upload below average bitrate', 'The original file may buffer frequently. Try a lower-bitrate version or download it to your phone before you leave.'],
+    invalid: ['Check your inputs', 'Enter at least 0.001 GB, 0.1 minutes and 0.01 Mbps.']
+  };
+
   function format(value) {
     if (value < 0.05) return '<0.1';
     return value >= 1e6 ? value.toExponential(1) : value.toFixed(1);
@@ -116,8 +139,9 @@
     byId('actual').textContent = reading ? format(upload) : '—';
     const fraction = reading ? Math.min(1, reading.suggested / upload) : 0;
     byId('bar').style.width = (fraction * 100) + '%';
-    byId('verdict').textContent = messages[state][0];
-    byId('advice').textContent = messages[state][1];
+    const [verdict, advice] = english ? englishMessages[state] : messages[state];
+    byId('verdict').textContent = verdict;
+    byId('advice').textContent = advice;
   }
 
   for (const button of presets) {
@@ -132,7 +156,6 @@
     event.preventDefault();
     calculate();
   });
-  calculate();
 
   for (const copy of document.querySelectorAll('[data-copy]')) {
     const label = copy.querySelector('span');
@@ -143,9 +166,9 @@
       clearTimeout(reset);
       try {
         await navigator.clipboard.writeText(source.textContent);
-        label.textContent = '已复制';
+        label.firstChild.data = english ? 'Copied' : '已复制';
       } catch {
-        label.textContent = '请手动复制';
+        label.firstChild.data = english ? 'Copy manually' : '请手动复制';
         const selection = window.getSelection();
         if (selection) {
           const range = document.createRange();
@@ -154,18 +177,27 @@
           selection.addRange(range);
         }
       }
-      reset = setTimeout(() => { label.textContent = initial; }, 3000);
+      reset = setTimeout(() => { label.firstChild.data = english ? label.dataset.en : initial; }, 3000);
     });
   }
 
   const drinks = document.querySelectorAll('[data-tip]');
   const checkout = byId('tips').dataset.checkout;
   const active = checkout === 'pay/' || checkout === 'https://cinema.heely.org/pay/';
+  let selectedDrink;
+  function describeDrink() {
+    const amount = selectedDrink.dataset.tip;
+    const name = selectedDrink.querySelector('span').textContent;
+    const selection = name + ' · ' + (english ? 'CNY ' + amount : amount + ' 元');
+    const thanks = active ? 'Thanks for your support!' : 'Tips are currently disabled. Thanks for the thought!';
+    byId('tip-note').textContent = selection + (english ? '. ' + thanks :
+      (active ? '。谢谢你的支持！' : '。暂未开放收款，感谢你的心意。'));
+  }
   function selectDrink(choice) {
     for (const drink of drinks) drink.setAttribute('aria-pressed', String(drink === choice));
     const amount = choice.dataset.tip;
-    const selection = choice.querySelector('span').textContent + ' · ' + amount + ' 元';
-    byId('tip-note').textContent = selection + (active ? '。谢谢你的支持！' : '。暂未开放收款，感谢你的心意。');
+    selectedDrink = choice;
+    describeDrink();
     if (!active) return;
     const qr = byId('tip-code');
     qr.hidden = false;
@@ -178,4 +210,68 @@
     choice.addEventListener('click', () => selectDrink(choice));
     if (choice.getAttribute('aria-pressed') === 'true') selectDrink(choice);
   }
+
+  // Keep the original text nodes so switching languages preserves SVGs, inputs and handlers.
+  const translations = [];
+  function bindText(element, en) {
+    const node = Array.from(element.childNodes).find(n => n.nodeType === 3 && n.data.trim());
+    if (node) translations.push([node, 'data', node.data, en]);
+  }
+  for (const element of document.querySelectorAll('[data-en]')) bindText(element, element.dataset.en);
+  for (const [attr, key] of [['aria-label','label'], ['alt','alt'], ['content','content']]) {
+    for (const el of document.querySelectorAll('[data-en-' + key + ']')) {
+      translations.push([el.getAttributeNode(attr), 'value', el.getAttribute(attr), el.getAttribute('data-en-' + key)]);
+    }
+  }
+  for (const link of document.querySelectorAll('a[href$=".md"]')) {
+    translations.push([link, 'href', link.href, link.href.replace(/\.md$/, '.en.md')]);
+  }
+
+  // The production checkout verifies this HTML before enabling tips. Only localize its display.
+  const coffee = byId('coffee');
+  if (coffee) {
+    const labels = {
+      '#coffee-title': 'Buy me a coffee',
+      '.lead p': 'If this guide helped you watch your home library on the go, you can buy me a coffee or share the guide with a friend.',
+      '[data-tip="9.9"] span': 'Luckin Medium',
+      '[data-tip="13.9"] span': 'Luckin Large',
+      '[data-tip="19.9"] span': 'Chagee Tea',
+      '#tip-action strong': 'Scan with WeChat or Alipay',
+      '#tip-action p': 'On your phone? Open the payment page in Chinese, check the recipient and enter the amount manually. Tips are optional.',
+      '#tip-link': 'Open payment page (Chinese)'
+    };
+    for (const [selector, label] of Object.entries(labels)) bindText(coffee.querySelector(selector), label);
+    const group = coffee.querySelector('.drinks').getAttributeNode('aria-label');
+    translations.push([group, 'value', group.value, 'Choose a drink']);
+    const qr = byId('tip-code');
+    translations.push([qr, 'alt', qr.alt, 'Scan to open the NAS Cinema payment page in Chinese']);
+  }
+
+  const language = byId('language');
+  function setLanguage(lang) {
+    english = lang === 'en';
+    document.documentElement.lang = english ? 'en' : 'zh-CN';
+    for (const [target, key, zh, en] of translations) target[key] = english ? en : zh;
+    language.lang = english ? 'zh-CN' : 'en';
+    language.querySelector('span').textContent = english ? '中文' : 'English';
+    selectPath(diagram.dataset.view || 'all');
+    pauseMotion(diagram.hasAttribute('data-paused'));
+    calculate();
+    if (selectedDrink) describeDrink();
+  }
+
+  const storageKey = 'nas-cinema-lang';
+  let saved;
+  try { saved = window.localStorage.getItem(storageKey); } catch { /* Storage is optional. */ }
+  const url = new URL(window.location.href);
+  setLanguage(chooseLanguage(url.searchParams.get('lang'), saved, window.navigator.language));
+  language.hidden = false;
+  language.addEventListener('click', () => {
+    const next = english ? 'zh' : 'en';
+    setLanguage(next);
+    try { window.localStorage.setItem(storageKey, next); } catch { /* Private browsing. */ }
+    const current = new URL(window.location.href);
+    current.searchParams.set('lang', next);
+    try { window.history.replaceState(null, '', current); } catch { /* Some file URLs are read-only. */ }
+  });
 })();

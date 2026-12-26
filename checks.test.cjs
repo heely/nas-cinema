@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync, existsSync } = require('node:fs');
 const { join } = require('node:path');
-const { estimate } = require('./app.js');
+const { estimate, chooseLanguage } = require('./app.js');
 const read = name => readFileSync(join(__dirname,name),'utf8');
 const html = read('index.html');
 
@@ -31,7 +31,7 @@ test('relative links, assets, fragments, and JS targets resolve', () => {
     else if (!url.startsWith('https://')) assert.ok(existsSync(join(__dirname,url)),url);
   }
   for (const [,id] of read('app.js').matchAll(/byId\('([^']+)'\)/g)) assert.ok(ids.includes(id),id);
-  for (const name of ['README.md','GUIDE.md','SURGE.md','AGENT.md']) {
+  for (const name of ['README.md','GUIDE.md','SURGE.md','AGENT.md','GUIDE.en.md','SURGE.en.md','AGENT.en.md']) {
     for (const [,url] of read(name).matchAll(/\]\(([^)]+)\)/g)) {
       if (!url.startsWith('https://')) assert.ok(existsSync(join(__dirname,url)),url);
     }
@@ -42,6 +42,7 @@ test('public Surge snippets agree and do not contain credentials', () => {
   const clean = s => s.split(/\r?\n/).map(v=>v.trim()).filter(v=>v && !v.startsWith('#')).join('\n');
   const snippet = clean(read('surge-snippet.txt'));
   assert.equal(clean(html.match(/<pre id="snippet">([\s\S]*?)<\/pre>/)[1]), snippet);
+  assert.equal(clean(read('SURGE.en.md').match(/~~~ini([\s\S]*?)~~~/)[1]),snippet);
   assert.equal(clean(read('SURGE.md').match(/~~~ini([\s\S]*?)~~~/)[1]),snippet);
   assert.match(snippet,/interactive-login = true/);
   assert.doesNotMatch(snippet,/auth-key|tskey-|exit-node|advertise-routes|allow-peer-access/);
@@ -50,10 +51,15 @@ test('public Surge snippets agree and do not contain credentials', () => {
 
 test('both copy controls have a source and the Agent prompt matches the guide', () => {
   const prompt = read('AGENT.md').split('~~~text\n')[1].split('\n~~~')[0];
-  assert.equal(html.match(/<pre id="agent-text">([\s\S]+?)<\/pre>/)[1],prompt);
+  const agent = html.match(/<pre id="agent-text" data-en="([^"]+)">([\s\S]+?)<\/pre>/);
+  assert.equal(agent[2],prompt);
+  const english = read('AGENT.en.md').split('~~~text\n')[1].split('\n~~~')[0];
+  assert.equal(agent[1].replaceAll('&#10;', '\n'),english);
+  assert.match(english,/read-only/);
+  assert.match(english,/open no public ports/);
   for (const id of ['agent-text','snippet']) {
     assert.ok(html.includes('data-copy="'+id+'"'));
-    assert.ok(html.includes('<pre id="'+id+'">'));
+    assert.ok(html.includes('<pre id="'+id+'"'));
   }
   assert.match(prompt,/只读检查/);
   assert.match(prompt,/不要索取密码或密钥/);
@@ -93,7 +99,7 @@ test('the diary separates one-time copying from both routes and explains the ext
     assert.ok(setup.includes(value),value);
     assert.ok(inventory.includes(value),value);
   }
-  assert.match(inventory,/这次额外花费[\s\S]*?0 <small>元/);
+  assert.match(inventory,/这次额外花费[\s\S]*?0 <small data-en="CNY">元/);
   assert.ok(html.indexOf('id="journal"') < html.indexOf('id="guide"'));
   assert.ok(html.indexOf('id="gear"') < html.indexOf('id="agent"'));
   for(const id of ['ingress','local-path','remote-path','mobile-lan','mobile-wan'])
@@ -102,9 +108,10 @@ test('the diary separates one-time copying from both routes and explains the ext
   assert.doesNotMatch(setup+inventory,/tskey-|(?:\d+\.){3}\d+|wxp:\/\/|qr\.alipay\.com/);
 });
 
-function diagramFixture(reduce=false,hash='') {
+function diagramFixture(reduce=false,hash='',search='') {
   const element=()=>({
-    attrs:{},dataset:{},hidden:true,style:{},textContent:'',
+    attrs:{},dataset:{},hidden:true,style:{},textContent:'',childNodes:[],
+    querySelector:()=>element(),getAttributeNode:()=>({value:''}),
     hasAttribute(k){return k in this.attrs}, removeAttribute(k){delete this.attrs[k]},
     setAttribute(k,v){this.attrs[k]=v}, getAttribute(k){return this.attrs[k]},
     toggleAttribute(k,on){if(on) this.attrs[k]=''; else delete this.attrs[k]},
@@ -120,16 +127,24 @@ function diagramFixture(reduce=false,hash='') {
   nodes.motion.parentElement=element();
   nodes['route-note'].textContent=html.match(/id="route-note"[^>]*>(.*?)<\/p>/)[1];
   const pref=Object.assign(element(),{matches:reduce});
-  const window=Object.assign(element(),{location:{hash},matchMedia:()=>pref});
-  const document={getElementById:id=>nodes[id],querySelector:element,
-    querySelectorAll:selector=>selector==='[data-scene]' ? buttons : selector==='[data-highlight]' ? jumps : []};
+  const location=new URL('https://example.org/nas-cinema/'+search+hash);
+  const window=Object.assign(element(),{location,matchMedia:()=>pref,navigator:{language:'zh-CN'},
+    localStorage:{getItem(){return null},setItem(key,value){this[key]=value}},
+    history:{replaceState(state,title,url){location.href=url.href}}});
+  const heading=nodes['hero-title'];
+  heading.childNodes=[{nodeType:3,data:'一台旧群晖，'},{nodeType:1}];
+  heading.dataset.en=html.match(/id="hero-title" data-en="([^"]+)"/)[1];
+  const guides=['GUIDE','AGENT','SURGE'].map(name=>({href:'https://github.com/heely/nas-cinema/blob/main/'+name+'.md'}));
+  const document={documentElement:{},getElementById:id=>nodes[id],querySelector:element,
+    querySelectorAll:selector=>({'[data-scene]':buttons,'[data-highlight]':jumps,
+      '[data-en]':[heading],'a[href$=".md"]':guides})[selector] || []};
   let visible;
   class IntersectionObserver {
     constructor(callback){visible=isIntersecting=>callback([{isIntersecting}])}
     observe(el){assert.equal(el,nodes.setup)}
   }
-  require('node:vm').runInNewContext(read('app.js'),{window,document,IntersectionObserver});
-  return {nodes,buttons,window,pref,visible,jumps};
+  require('node:vm').runInNewContext(read('app.js'),{window,document,IntersectionObserver,URL});
+  return {nodes,buttons,window,pref,visible,jumps,document,guides};
 }
 
 test('choose each path, open the correct chapter and return to the complete flow',()=>{
@@ -174,4 +189,50 @@ test('the diary links highlight the right part of the diagram',()=>{
     assert.equal(nodes['map-more'].attrs.href,'#how-'+scene);
     assert.equal(buttons.find(b=>b.attrs['aria-pressed']==='true').dataset.scene,scene);
   }
+});
+
+test('explicit language links override saved choices and browser defaults',()=>{
+  assert.equal(chooseLanguage('en','zh','zh-CN'),'en');
+  assert.equal(chooseLanguage('zh','en','en-US'),'zh');
+  assert.equal(chooseLanguage(null,'en','zh-TW'),'en');
+  assert.equal(chooseLanguage('unknown',null,'zh-Hant'),'zh');
+  assert.equal(chooseLanguage(null,null,'fr-FR'),'en');
+  assert.equal(chooseLanguage(null,null,undefined),'zh');
+});
+
+test('switch languages in place without losing the scene, chapter, motion or upload inputs',()=>{
+  const {nodes,buttons,document,window,guides}=diagramFixture(true,'#how-away','?lang=en&ref=share');
+  assert.equal(document.documentElement.lang,'en');
+  assert.equal(nodes['hero-title'].childNodes[0].data,'My old NAS.');
+  assert.equal(nodes.motion.title,'Play animation');
+  assert.equal(nodes['how-away'].open,true);
+  assert.equal(nodes.language.hidden,false);
+  for (const link of guides) {
+    assert.ok(existsSync(join(__dirname,link.href.split('/').pop())));
+    assert.ok(link.href.endsWith('.en.md'));
+  }
+  buttons[3].click();
+  assert.equal(nodes['map-label'].textContent,'Remote setup');
+  nodes.gb.valueAsNumber=12;
+  nodes.mins.valueAsNumber=120;
+  for (const [speed,verdict] of [[30,'Enough headroom'],[15,'Limited headroom'],[10,'Upload below average bitrate'],[0,'Check your inputs']]) {
+    nodes.up.valueAsNumber=speed;
+    nodes['estimate-form'].input();
+    assert.equal(nodes.verdict.textContent,verdict);
+  }
+  nodes.language.click();
+  assert.equal(document.documentElement.lang,'zh-CN');
+  assert.equal(nodes['hero-title'].childNodes[0].data,'一台旧群晖，');
+  assert.equal(nodes['map-label'].textContent,'看外出设置');
+  assert.equal(nodes.motion.title,'播放动图');
+  assert.equal(nodes.verdict.textContent,'请检查输入');
+  assert.equal(nodes.gb.valueAsNumber,12);
+  assert.equal(window.location.hash,'#how-away');
+  assert.equal(window.location.searchParams.get('ref'),'share');
+  assert.equal(window.location.searchParams.get('lang'),'zh');
+  assert.equal(window.localStorage['nas-cinema-lang'],'zh');
+  assert.ok(guides.every(link=>!link.href.endsWith('.en.md')));
+  nodes.language.click();
+  assert.equal(nodes['map-more'].attrs.href,'#how-away');
+  assert.equal(nodes['hero-title'].childNodes[0].data,'My old NAS.');
 });

@@ -1,5 +1,9 @@
 # 随行影院 · NAS Cinema
 
+[English website](https://heely.github.io/nas-cinema/?lang=en) · [Setup guide](GUIDE.en.md) · [Set up with an AI agent](AGENT.en.md) · [Surge for iOS](SURGE.en.md)
+
+Use `?lang=en` or `?lang=zh` to share a page in a specific language, for example [the English setup guide on the site](https://heely.github.io/nas-cinema/?lang=en#guide). Otherwise the site uses your browser language until you choose English or Chinese in the header. It remembers your choice on this device when local storage is available. The English version requires JavaScript.
+
 **一台旧群晖，一间随行影院。** 我在家已经能看片，出门却连不上。后来我关掉 iPhone 的 Wi-Fi，连上 Tailscale，再打开 VidHub，家里那台 DS218+ 的片库就在眼前。
 
 这次改造新增的软硬件支出是 **0 元**。我用的是现有设备和软件，之前的购买费用、宽带及手机流量另算。

@@ -121,7 +121,7 @@ footer .logo{font-size:16px;color:var(--paper);gap:8px}
  .hero{display:flex;flex-direction:column;padding:43px 0 26px;align-items:flex-start}
  h1{font-size:clamp(43px,9vw,59px);margin:16px 0}
  .intro p{max-width:32em}.intro{width:100%}
- figure{margin:18px -3.5% 0;width:107%}
+ figure{margin:18px max(-3.5%,-22px) 0;width:min(107%,calc(100% + 44px))}
  .actions{margin-top:24px;gap:26px}
  .eyebrow{font-size:12px}
  .layout,.calc{grid-template-columns:100%;gap:28px}
@@ -369,4 +369,67 @@ h1{font-size:clamp(42px,4.95vw,67px);line-height:1.27}
 }
 @media(prefers-reduced-motion:reduce){
  .topology:not([data-user-motion]) .pulse{animation-play-state:paused}
+}
+
+/* Language switch and English text fit */
+#language:not([hidden]){display:inline-flex;align-items:center;gap:7px;padding:9px 2px;font-size:14px;font-weight:550;line-height:1.5;color:#dae1ea;white-space:nowrap}
+#language svg{width:17px;height:17px}
+#language:hover{color:var(--accent)}
+html:lang(en) .logo{letter-spacing:0}
+html:lang(en) .bar .logo span{display:none}
+html:lang(en) .hero h1{font-size:clamp(36px,4.62vw,62px);line-height:1.12;letter-spacing:-.04em}
+html:lang(en) .intro p{max-width:26em;line-height:1.7}
+html:lang(en) .section h2{line-height:1.22;text-wrap:balance}
+html:lang(en) .entries p{line-height:1.75}
+html:lang(en) .text-link{max-width:100%}
+html:lang(en) .code>div{gap:10px}
+html:lang(en) .code button{flex-shrink:0}
+html:lang(en) .drinks button{line-height:1.35}
+@media(min-width:781px){
+ .bar{gap:clamp(16px,2.5vw,36px)}
+ .bar .repo{margin-left:-8px}
+ nav{white-space:nowrap}
+}
+@media(min-width:781px) and (max-width:930px){
+ .bar{gap:12px}.bar nav{gap:13px;font-size:13px}
+ .bar .logo{gap:7px;font-size:18px}
+ .bar .repo{margin-left:0;padding-inline:11px;gap:6px}
+ .repo svg:last-child{display:none}
+ html:lang(en) .hero .actions{gap:12px}
+ html:lang(en) .hero .actions a{gap:6px}
+ html:lang(en) .hero .actions .cta{padding-inline:12px}
+}
+@media(max-width:780px){
+ #language{margin-left:auto}
+ .bar .repo{margin-left:16px}
+ html:lang(en) .hero h1{font-size:clamp(32px,10.1vw,58px)}
+ html:lang(en) .cost-note span{white-space:normal}
+ html:lang(en) .item h3{padding-right:8px}
+ html:lang(en) .drinks button{font-size:14px}
+}
+@media(max-width:550px){
+ .bar .logo span{display:none}
+ html:lang(en) .hero .actions{gap:14px}
+ html:lang(en) .hero .actions a{font-size:14px;gap:6px}
+ html:lang(en) .hero .actions .cta{padding:11px 14px}
+ html:lang(en) .map-tabs button{padding-inline:2px}
+ html:lang(en) .feedback{font-size:12px}
+ html:lang(en) footer .wrap{flex-wrap:wrap;padding-block:14px}
+}
+@media(max-width:410px){
+ .bar .repo{margin-left:12px;padding-inline:9px;gap:6px}
+ #language:not([hidden]){gap:5px;font-size:13px}
+ html:lang(en) .hero .actions{flex-wrap:wrap}
+ html:lang(en) .hero .actions a{font-size:13px}
+ html:lang(en) .hero .actions svg{width:16px}
+ html:lang(en) .eyebrow{font-size:11px;letter-spacing:.6px}
+ html:lang(en) .drinks button{font-size:13px}
+}
+@media(max-width:350px){
+ .bar .logo{gap:6px;font-size:16px}
+ .bar .repo{margin-left:9px;font-size:12px}
+ #language svg{display:none}
+ html:lang(en) .hero .actions{gap:10px}
+ html:lang(en) .hero .actions .cta{padding-inline:11px}
+ html:lang(en) .map-tabs button{font-size:11px}
 }
